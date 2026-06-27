@@ -41,6 +41,11 @@ pkgs.stdenvNoCC.mkDerivation {
   enableParallelBuilding = true;
   inherit nativeBuildInputs;
   configurePhase = ''
+    # Newer Xcode/macOS SDKs no longer declare the GNU-style `sincosf`; Apple only
+    # ships `__sincosf` (identical signature). harfbuzz 8.1.1 calls `sincosf`
+    # unconditionally in OT/glyf/VarCompositeGlyph.hh, so map it to `__sincosf`.
+    export CFLAGS="''${CFLAGS:-} -Dsincosf=__sincosf"
+    export CXXFLAGS="''${CXXFLAGS:-} -Dsincosf=__sincosf"
     meson setup build $src \
       --native-file ${nativeFile} \
       --cross-file ${crossFile} \
