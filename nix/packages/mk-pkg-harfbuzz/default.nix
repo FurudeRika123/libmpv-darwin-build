@@ -25,11 +25,21 @@ let
     name = "${pname}-source-${version}";
     inherit (packageLock) url sha256;
   };
-  patchedSource = callPackage ../../utils/patch-shebangs/default.nix {
-    name = "${pname}-patched-source-${version}";
+  shebangPatchedSource = callPackage ../../utils/patch-shebangs/default.nix {
+    name = "${pname}-shebang-patched-source-${version}";
     inherit src;
     inherit nativeBuildInputs;
   };
+  patchedSource = pkgs.runCommand "${pname}-patched-source-${version}" { } ''
+    cp -R ${shebangPatchedSource} $out
+    chmod -R u+w $out
+
+    # Newer Xcode/macOS SDKs no longer declare the GNU-style `sincosf`; Apple only
+    # ships `__sincosf` (identical signature). Patch the source directly because
+    # Meson does not reliably propagate CXXFLAGS through this cross-file setup.
+    substituteInPlace "$out/src/OT/glyf/VarCompositeGlyph.hh" \
+      --replace-fail "sincosf (rotation, &s, &c);" "__sincosf (rotation, &s, &c);"
+  '';
 in
 
 pkgs.stdenvNoCC.mkDerivation {
@@ -41,11 +51,6 @@ pkgs.stdenvNoCC.mkDerivation {
   enableParallelBuilding = true;
   inherit nativeBuildInputs;
   configurePhase = ''
-    # Newer Xcode/macOS SDKs no longer declare the GNU-style `sincosf`; Apple only
-    # ships `__sincosf` (identical signature). harfbuzz 8.1.1 calls `sincosf`
-    # unconditionally in OT/glyf/VarCompositeGlyph.hh, so map it to `__sincosf`.
-    export CFLAGS="''${CFLAGS:-} -Dsincosf=__sincosf"
-    export CXXFLAGS="''${CXXFLAGS:-} -Dsincosf=__sincosf"
     meson setup build $src \
       --native-file ${nativeFile} \
       --cross-file ${crossFile} \
