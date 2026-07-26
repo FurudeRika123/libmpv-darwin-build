@@ -2,7 +2,7 @@
   description = "libmpv-darwin-build";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs?ref=nixpkgs-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/bc27f0fde01ce4e1bfec1ab122d72b7380278e68";
     flakelight = {
       url = "github:nix-community/flakelight";
       inputs.nixpkgs.follows = "nixpkgs";
